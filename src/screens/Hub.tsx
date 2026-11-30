@@ -1,3 +1,4 @@
+import { getSleep, bedtime, hm } from './Sleep'
 import { useRef, useState, useEffect } from 'react'
 import { type Route, rows, useStore, curSpace, spaceTasks, setLayout, go, switchSpace, createSpace, joinSpace, toast, editTask, upsert, home, type SpaceType } from '../store'
 import { tap } from '../lib/native'
@@ -94,6 +95,8 @@ export function Hub() {
     if (id === 'mood') { const mid = me.id + ':' + now, md = s.db.moods[mid], cur = md && !md.deleted_at ? md.score : 0
       return wrap(<><span className="k">{t('mood')}</span><b>{cur ? t(('mood_' + cur) as 'mood_1') : t('mood_q')}</b>
         <div className="qrow" onClick={stop}>{[1, 2, 3, 4, 5].map(n => <button key={n} className={cur === n ? 'on' : ''} aria-label={t(('mood_' + n) as 'mood_1')} onClick={e => { pop(e); upsert('moods', mid, { day: now, score: n, tags: md?.tags || [], note: md?.note || null, deleted_at: null }, home(s)) }}>{MOOD_FACE[n]}</button>)}</div></>) }
+    if (id === 'sleep') { const c = getSleep(), sl = s.db.health_logs[me.id + ':' + now]?.sleep as number | undefined
+      return wrap(<><span className="k">{t('sleep_t')}</span><div className="v num">🌙 {hm(bedtime(c))}</div><span className="sm">{sl != null ? '🛏️ ' + sl + ' h' : '⏰ ' + c.wake}</span></>) }
     if (id === 'water') { const hid = me.id + ':' + now, h = s.db.health_logs[hid], w = (h?.water as number) || 0
       return wrap(<><span className="k">{t('water_t')}</span><div className="v num">{w}<small style={{ fontSize: 18 }}>/8</small></div>
         <div className="drops">{Array.from({ length: 8 }, (_, i) => <i key={i} className={i < w ? 'on' : ''} />)}</div>

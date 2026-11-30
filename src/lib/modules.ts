@@ -22,6 +22,7 @@ export const MODULES: Mod[] = [
   { id: 'train', color: 'var(--peach)', em: '💪', label: 'train', group: 'grp_me', types: 'solo', home: true },
   { id: 'coach', color: 'var(--lav)', em: '✳️', label: 'coach', group: 'grp_me', types: 'all' },
   { id: 'water', color: 'var(--sky)', em: '💧', label: 'water_t', group: 'grp_me', types: 'solo', home: true },
+  { id: 'sleep', color: 'var(--lav)', em: '🌙', label: 'sleep_t', group: 'grp_me', types: 'solo', home: true },
   { id: 'quit', color: 'var(--mint)', em: '🌱', label: 'quit_t', group: 'grp_me', types: 'solo' },
   { id: 'dlog', color: 'var(--pink)', em: '💘', label: 'dlog', group: 'grp_me', types: 'solo' },
   { id: 'budget', color: 'var(--lime)', em: '💸', label: 'budget', group: 'grp_life', types: 'all', home: true },

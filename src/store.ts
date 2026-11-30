@@ -44,7 +44,7 @@ const emptyDb = (): Db => ({ tasks: {}, events: {}, habits: {}, habit_logs: {}, 
 export interface Layout { added?: string[]; hidden?: string[]; tiles?: string[]; sizes?: Record<string, 's' | 'w' | 'l'>; cards?: string[] }
 export interface Look { mode: 'auto' | 'light' | 'dark'; accent: string; bg: string }
 export interface Profile { id: string; email: string; n: string; a: string; home: string; cur: string; adult?: boolean }
-export type Route = 'train' | 'coach' | 'water' | 'quit' | 'all' | 'cards' | 'movies' | 'wishes' | 'dreams' | 'notes' | 'coupons' | 'dates' | 'wheel' | 'challenge' | 'status' | 'intim' | 'dlog' | 'poo' | 'admin' | 'checkin' | 'insights' | 'year' | 'budget' | 'health' | 'garage' | 'goals' | 'hub' | 'feed' | 'shopping' | 'question' | 'today' | 'tasks' | 'planner' | 'habits' | 'mood' | 'diary' | 'people' | 'profile'
+export type Route = 'sleep' | 'train' | 'coach' | 'water' | 'quit' | 'all' | 'cards' | 'movies' | 'wishes' | 'dreams' | 'notes' | 'coupons' | 'dates' | 'wheel' | 'challenge' | 'status' | 'intim' | 'dlog' | 'poo' | 'admin' | 'checkin' | 'insights' | 'year' | 'budget' | 'health' | 'garage' | 'goals' | 'hub' | 'feed' | 'shopping' | 'question' | 'today' | 'tasks' | 'planner' | 'habits' | 'mood' | 'diary' | 'people' | 'profile'
 
 export interface State {
   ready: boolean; profile: Profile | null; spaces: Space[]; cur: string
