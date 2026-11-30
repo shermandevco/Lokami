@@ -31,7 +31,7 @@ export interface PairDate extends Base { a: string; b: string; since: string }
 export interface SetRec { w: number | null; r: number | null }
 export interface Program extends Base { title: string; start: string; plan: Plan; active: boolean }
 export interface WorkoutLog extends Base { program_id: string; day: string; workout: string; ex: string; sets: SetRec[]; done: boolean; note: string | null }
-export interface PlanExercise { key: string; name: string; sets: number; reps: string; rest: string; tip: string; img?: string[]; video?: string }
+export interface PlanExercise { key: string; name: string; sets: number; reps: string; rest: string; tip: string; img?: string[]; video?: string; bw?: boolean }
 export interface PlanWorkout { id: string; title: string; note?: string; optional?: boolean; ex: PlanExercise[] }
 export interface PlanPhase { name: string; weeks: [number, number]; scheme: string; notes: string[] }
 /** week: 7 entries Mon..Sun, each a workout id, 'climb', 'sauna', 'rest' or any short label */
