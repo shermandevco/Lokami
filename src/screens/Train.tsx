@@ -3,7 +3,7 @@ import { useStore, rows, upsert, home, go, toast, getState, type Program, type P
 import { t } from '../lib/i18n'
 import { today, addDays, fmtDay, num, weekStart } from '../lib/dates'
 import { MASS12, planDay, parsePlan, suggest } from '../lib/plans'
-import { getCoach, ask, coachUrl } from '../lib/coach'
+import { getCoach, ask, askPhoto, shrink, coachUrl } from '../lib/coach'
 import { dayId } from '../lib/me'
 import { tap } from '../lib/native'
 import { Sheet } from '../ui/Sheet'
@@ -22,12 +22,14 @@ function ExerciseCard({ prog, day, wid, ex, first }: { prog: Program; day: strin
   const s = useStore(), id = logId(prog.id, day, ex.key), log = s.db.workout_logs[id]
   const last = useMemo(() => Object.values(s.db.workout_logs).filter(l => l.program_id === prog.id && l.ex === ex.key && l.day < day && l.done && !l.deleted_at).sort((a, b) => b.day.localeCompare(a.day))[0], [s.db.workout_logs, prog.id, ex.key, day])
   const init = (): SetRec[] => log?.sets?.length ? log.sets : Array.from({ length: ex.sets }, (_, i) => ({ w: last?.sets?.[i]?.w ?? last?.sets?.[0]?.w ?? null, r: null }))
-  const [sets, setSets] = useState<SetRec[]>(init), [open, setOpen] = useState(!log?.done && first), [tip, setTip] = useState(false), [ai, setAi] = useState(''), [busy, setBusy] = useState(false), [big, setBig] = useState(false)
+  const [sets, setSets] = useState<SetRec[]>(init), [open, setOpen] = useState(!log?.done && first), [tip, setTip] = useState(false), [ai, setAi] = useState(''), [busy, setBusy] = useState(false), [big, setBig] = useState(false), [swapOpen, setSwapOpen] = useState(false)
+  const swap = log?.note?.startsWith('swap:') ? log.note.slice(5) : ''
+  const setSwap = (name: string) => { upsert('workout_logs', id, { program_id: prog.id, day, workout: wid, ex: ex.key, sets: log?.sets || [], done: log?.done || false, note: name ? 'swap:' + name : null, deleted_at: null }, prog.space_id); setSwapOpen(false) }
   const sug = suggest(ex, last?.sets), coach = getCoach()
-  const ctx = (ss: SetRec[]) => `${prog.title}, ${t('week')} ${planDay(prog.plan, prog.start, day)?.week}. ${ex.name}: ${t('target_sets')} ${ex.sets}×${ex.reps}. ${t('today')}: ${ss.map(x => `${x.w ?? '?'}kg×${x.r ?? '?'}`).join(', ')}. ${last ? t('last_time') + ' (' + last.day + '): ' + last.sets.map(x => `${x.w}kg×${x.r}`).join(', ') : ''}`
+  const ctx = (ss: SetRec[]) => `${prog.title}, ${t('week')} ${planDay(prog.plan, prog.start, day)?.week}. ${swap ? swap + ' (' + t('instead_of') + ' ' + ex.name + ')' : ex.name}: ${t('target_sets')} ${ex.sets}×${ex.reps}. ${t('today')}: ${ss.map(x => `${x.w ?? '?'}kg×${x.r ?? '?'}`).join(', ')}. ${last ? t('last_time') + ' (' + last.day + '): ' + last.sets.map(x => `${x.w}kg×${x.r}`).join(', ') : ''}`
   const save = async () => {
     tap(); const clean = sets.map(x => ({ w: x.w, r: x.r }))
-    upsert('workout_logs', id, { program_id: prog.id, day, workout: wid, ex: ex.key, sets: clean, done: true, note: null, deleted_at: null }, prog.space_id); setOpen(false)
+    upsert('workout_logs', id, { program_id: prog.id, day, workout: wid, ex: ex.key, sets: clean, done: true, note: swap ? 'swap:' + swap : null, deleted_at: null }, prog.space_id); setOpen(false)
     if (coach.mode === 'key' && coach.key && coach.auto) comment(clean)
   }
   const comment = async (ss: SetRec[]) => { setBusy(true); setAi(''); try { setAi(await ask([{ role: 'user', content: ctx(ss) }])) } catch (e) { setAi('⚠️ ' + (e as Error).message) } setBusy(false) }
@@ -35,7 +37,7 @@ function ExerciseCard({ prog, day, wid, ex, first }: { prog: Program; day: strin
   return <div className={'excard' + (log?.done ? ' done' : '')}>
     <button className="exhead" onClick={() => setOpen(!open)}>
       <div className="expics" role="button" aria-label="zoom" onClick={e => { if (ex.img?.length) { e.stopPropagation(); setBig(true) } }}>{(ex.img || []).slice(0, 2).map(i => <Anim key={i} img={i} />)}{!ex.img?.length && <span style={{ fontSize: 32 }}>🏋️</span>}</div>
-      <div className="grow"><b>{ex.name}</b><div className="sm mut">{ex.sets} × {ex.reps} · {ex.rest}</div>
+      <div className="grow"><b>{swap || ex.name}</b>{swap && <div className="sm mut">🔄 {t('instead_of')} {ex.name}</div>}<div className="sm mut">{ex.sets} × {ex.reps} · {ex.rest}</div>
         {log?.done ? <div className="sm" style={{ fontWeight: 700 }}>✓ {log.sets.map(x => `${x.w ?? '–'}×${x.r ?? '–'}`).join('  ')}</div>
           : sug && <span className="pill" style={{ marginTop: 4, display: 'inline-block' }}>{sug.startsWith('up') ? '⬆ ' + t('go_heavier', +sug.split(':')[1]) : '↻ ' + t('same_weight', +sug.split(':')[1])}</span>}</div>
       <span className="mini-check" style={log?.done ? { background: 'var(--mint)', color: '#1d1a16' } : undefined}>✓</span>
@@ -48,15 +50,41 @@ function ExerciseCard({ prog, day, wid, ex, first }: { prog: Program; day: strin
       <div className="row wrap"><button className="btn" onClick={save}>✓ {t('save')}</button>
         <button className="btn ghost sm" onClick={() => setSets([...sets, { w: sets[sets.length - 1]?.w ?? null, r: null }])}>+ {t('add_set')}</button>
         <button className="btn ghost sm" onClick={() => setTip(!tip)}>💡</button>
+        <button className="btn ghost sm" onClick={() => setSwapOpen(true)}>🔄 {t('busy_swap')}</button>
         {ex.video && <a className="btn ghost sm" href={'https://www.youtube.com/results?search_query=' + encodeURIComponent(ex.video)} target="_blank" rel="noopener">▶ {t('video')}</a>}</div>
       {tip && <p className="sm">{ex.tip}</p>}
     </div>}
     {busy && <p className="coachmsg">…</p>}
     {ai && <p className="coachmsg">{coach.provider === 'claude' ? '✳️' : '🤖'} {ai}</p>}
     {log?.done && !ai && !busy && coach.mode === 'key' && coach.key && <button className="btn ghost sm" onClick={() => comment(log.sets)}>{coach.provider === 'claude' ? '✳️' : '🤖'} {t('coach_comment')}</button>}
+    {swapOpen && <SwapSheet ex={ex} swap={swap} onPick={setSwap} onClose={() => setSwapOpen(false)} />}
     {big && <Sheet onClose={() => setBig(false)}><h2>{ex.name}</h2><div className="exbig">{(ex.img || []).slice(0, 2).map(i => <Anim key={i} img={i} />)}</div>{ex.tip && <p className="sm">{ex.tip}</p>}<button className="btn ghost" onClick={() => setBig(false)}>{t('close')}</button></Sheet>}
     {log?.done && coach.mode === 'link' && <a className="btn ghost sm" href={coachUrl(coach.provider, ctx(log.sets) + '\n' + t('coach_q_ex'))} target="_blank" rel="noopener">{coach.provider === 'claude' ? '✳️ ' + t('ask_claude') : '🤖 ' + t('ask_gpt')}</a>}
   </div>
+}
+
+function SwapSheet({ ex, swap, onPick, onClose }: { ex: PlanExercise; swap: string; onPick: (n: string) => void; onClose: () => void }) {
+  const coach = getCoach(), hasKey = coach.mode === 'key' && !!coach.key
+  const [alts, setAlts] = useState<string[]>([]), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [photo, setPhoto] = useState(''), [verdict, setVerdict] = useState(''), [own, setOwn] = useState('')
+  const q = t('swap_q', ex.name, ex.sets + '×' + ex.reps)
+  const load = async () => { setBusy(true); setErr(''); try { const r = await ask([{ role: 'user', content: q + '\n' + t('swap_fmt') }]); setAlts(r.split('\n').map(l => l.replace(/^[\s\-*•\d.)]+/, '').replace(/\*\*/g, '').trim()).filter(l => l && l.length < 70).slice(0, 4)) } catch (e) { setErr((e as Error).message) } setBusy(false) }
+  const onFile = async (f?: File) => { if (!f) return; setBusy(true); setErr(''); setVerdict(''); try { const d = await shrink(f); setPhoto(d); setVerdict(await askPhoto(t('photo_q', ex.name, ex.sets + '×' + ex.reps), d)) } catch (e) { setErr((e as Error).message) } setBusy(false) }
+  return <Sheet onClose={onClose}><h2>🔄 {t('busy_swap')}</h2><p className="sm mut">{ex.name} · {ex.sets}×{ex.reps}</p>
+    {swap && <button className="btn ghost sm" onClick={() => onPick('')}>↩ {t('back_to')} {ex.name}</button>}
+    {hasKey ? <>
+      {!alts.length && <button className="btn" disabled={busy} onClick={load}>{coach.provider === 'claude' ? '✳️' : '🤖'} {t('swap_suggest')}</button>}
+      {alts.map(a => <button key={a} className="btn ghost" style={{ justifyContent: 'flex-start' }} onClick={() => onPick(a)}>→ {a}</button>)}
+      <label className="btn ghost">📷 {t('swap_photo')}<input type="file" accept="image/*" capture="environment" hidden onChange={e => onFile(e.target.files?.[0])} /></label>
+      {photo && <img src={photo} alt="" style={{ width: '100%', borderRadius: 14 }} />}
+      {verdict && <><p className="coachmsg">{coach.provider === 'claude' ? '✳️' : '🤖'} {verdict}</p>
+        <div className="row"><input className="inp grow" placeholder={t('swap_name')} value={own} onChange={e => setOwn(e.target.value)} /><button className="btn" onClick={() => onPick(own.trim() || '📷 ' + t('swap_photo_name'))}>✓</button></div></>}
+    </> : <>
+      <a className="btn" href={coachUrl(coach.provider, q)} target="_blank" rel="noopener">{coach.provider === 'claude' ? '✳️ ' + t('ask_claude') : '🤖 ' + t('ask_gpt')}</a>
+      <p className="sm mut">📷 {t('swap_photo_key')}</p>
+    </>}
+    {!verdict && <div className="row"><input className="inp grow" placeholder={t('swap_name')} value={own} onChange={e => setOwn(e.target.value)} /><button className="btn ghost" disabled={!own.trim()} onClick={() => onPick(own.trim())}>✓</button></div>}
+    {busy && <p className="coachmsg">…</p>}{err && <p className="sm">⚠️ {err}</p>}
+    <button className="btn ghost" onClick={onClose}>{t('close')}</button></Sheet>
 }
 
 export function Train() {

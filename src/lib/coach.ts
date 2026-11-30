@@ -39,3 +39,23 @@ export async function ask(messages: Msg[], cfg = getCoach()): Promise<string> {
 const H = 'lokami_coach_chat'
 export const loadChat = (): Msg[] => { try { return JSON.parse(localStorage.getItem(H) || '[]') } catch { return [] } }
 export const saveChat = (m: Msg[]) => { try { localStorage.setItem(H, JSON.stringify(m.slice(-40))) } catch { /* ignore */ } }
+
+/** One question with a photo (data URL, jpeg). Used for "is this machine OK instead?". */
+export async function askPhoto(text: string, dataUrl: string, cfg = getCoach()): Promise<string> {
+  if (!cfg.key) throw new Error('no key')
+  const b64 = dataUrl.split(',')[1]
+  if (cfg.provider === 'claude') {
+    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': cfg.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({ model: cfg.model || DEFAULT_MODEL.claude, max_tokens: 500, system: system(), messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } }, { type: 'text', text }] }] }) })
+    const j = await r.json(); if (!r.ok) throw new Error(j?.error?.message || 'HTTP ' + r.status)
+    return (j.content || []).filter((b: { type: string }) => b.type === 'text').map((b: { text: string }) => b.text).join('\n').trim()
+  }
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + cfg.key },
+    body: JSON.stringify({ model: cfg.model || DEFAULT_MODEL.gpt, messages: [{ role: 'system', content: system() }, { role: 'user', content: [{ type: 'text', text }, { type: 'image_url', image_url: { url: dataUrl } }] }] }) })
+  const j = await r.json(); if (!r.ok) throw new Error(j?.error?.message || 'HTTP ' + r.status)
+  return (j.choices?.[0]?.message?.content || '').trim()
+}
+/** Shrink a camera photo to max 1024px jpeg so it is cheap to send. */
+export function shrink(file: File): Promise<string> {
+  return new Promise((ok, no) => { const img = new Image(); img.onload = () => { const k = Math.min(1, 1024 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k; c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src); ok(c.toDataURL('image/jpeg', 0.8)) }; img.onerror = no; img.src = URL.createObjectURL(file) })
+}
