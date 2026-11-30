@@ -14,7 +14,9 @@ const SLOT: Record<string, [string, string]> = { climb: ['🧗', 'slot_climb'], 
 const logId = (p: string, d: string, ex: string) => p + ':' + d + ':' + ex
 
 /** Exercise image: start and finish frames cross-fade, like in the printed plan. */
-const Anim = ({ img }: { img: string }) => <div className="exanim"><img src={'ex/' + img + '_0.jpg'} alt="" loading="lazy" /><img className="b" src={'ex/' + img + '_1.jpg'} alt="" loading="lazy" /></div>
+const GH = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/'
+const fallback = (img: string, n: number) => (e: React.SyntheticEvent<HTMLImageElement>) => { const el = e.currentTarget; if (!el.dataset.f) { el.dataset.f = '1'; el.src = GH + img + '/' + n + '.jpg' } else el.style.visibility = 'hidden' }
+const Anim = ({ img }: { img: string }) => <div className="exanim"><img src={'ex/' + img + '_0.jpg'} alt="" loading="lazy" onError={fallback(img, 0)} /><img className="b" src={'ex/' + img + '_1.jpg'} alt="" loading="lazy" onError={fallback(img, 1)} /></div>
 
 function ExerciseCard({ prog, day, wid, ex, first }: { prog: Program; day: string; wid: string; ex: PlanExercise; first: boolean }) {
   const s = useStore(), id = logId(prog.id, day, ex.key), log = s.db.workout_logs[id]
