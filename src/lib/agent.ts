@@ -97,3 +97,48 @@ export async function agentTurn(history: Turn[], context: string, cfg: CoachCfg 
   }
   return { reply: '…', changes }
 }
+
+// ---- No-key mode: the user asks Claude/ChatGPT through a link, the chat answers with a Lokami link (#do=…) or a JSON block,
+// and the app applies those actions after the user confirms.
+export interface Action { tool: string; args: Args }
+export const ACTION_TOOLS = TOOLS.filter(t => t.name !== 'get_plan').map(t => t.name)
+export function linkPrompt(text: string): string {
+  const p = active()
+  const plan = p ? p.plan.workouts.map(w => `${w.id} "${w.title}": ` + w.ex.map(e => `${e.key}=${e.name} ${e.sets}×${e.reps}`).join('; ')).join('\n') + `\nweek (Mon..Sun): ${p.plan.week.join(', ')}` : '(no plan)'
+  const tools = TOOLS.filter(t => t.name !== 'get_plan').map(t => `- ${t.name}(${Object.keys((t.input_schema as { properties: object }).properties).join(', ')}): ${t.description}`).join('\n')
+  return `Request from the Lokami app. Today is ${today()}.\n\nMy training plan (workout_id "title": ex_key=name sets×reps):\n${plan}\n\nActions the app can apply:\n${tools}\nexercise = {"key","name","sets","reps","rest","tip","bw"}\n\nMy request: ${text}\n\nAnswer briefly in my language. Then give the changes as ONE clickable link, exactly in this form, JSON minified without spaces:\nhttps://lokami.pages.dev/#do={"actions":[{"tool":"replace_exercise","args":{...}}]}\nAlso repeat the same JSON in a code block, so I can paste it into the app if the link does not open.`
+}
+/** Finds the actions JSON in a pasted answer, a Lokami link or a raw hash value. */
+export function parseActions(raw: string): Action[] {
+  let s = raw.trim()
+  const m = s.match(/#do=(\S+)/); if (m) { s = m[1]; try { s = decodeURIComponent(s) } catch { /* raw */ } }
+  const a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a < 0 || b < a) throw new Error('no JSON')
+  const j = JSON.parse(s.slice(a, b + 1)), list = Array.isArray(j) ? j : j.actions || [j]
+  const out = list.map((x: Args) => ({ tool: String(x.tool || x.name || ''), args: x.args || x.input || x.arguments || {} })).filter((x: Action) => ACTION_TOOLS.includes(x.tool))
+  if (!out.length) throw new Error('no actions')
+  return out
+}
+export function applyActions(list: Action[]): { changes: Change[]; errors: string[] } {
+  const changes: Change[] = [], errors: string[] = []
+  for (const x of list) { const r = run(x.tool, x.args); if (r.change) changes.push(r.change); else if (r.result !== 'Done.') errors.push(x.tool + ': ' + r.result) }
+  return { changes, errors }
+}
+export const describe = (x: Action) => {
+  const a = x.args, e = a.exercise
+  switch (x.tool) {
+    case 'replace_exercise': return `🔄 ${a.ex_key} → ${e?.name} ${e?.sets ?? ''}×${e?.reps ?? ''}`
+    case 'add_exercise': return `➕ ${e?.name} ${e?.sets ?? ''}×${e?.reps ?? ''} (${a.workout_id})`
+    case 'remove_exercise': return `➖ ${a.ex_key} (${a.workout_id})`
+    case 'update_exercise': return `✏️ ${a.ex_key}: ${Object.entries(a.changes || {}).map(([k, v]) => k + '=' + v).join(', ')}`
+    case 'set_weekday': return `📅 ${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][a.weekday] ?? a.weekday} → ${a.slot}`
+    case 'log_sets': return `🏋️ ${a.ex_key}: ${(a.sets || []).map((s: Args) => `${s.w ?? '–'}×${s.r ?? '–'}`).join(', ')}`
+    case 'log_health': return '❤️ ' + Object.entries(a).map(([k, v]) => k + ' ' + v).join(', ')
+    case 'add_task': return '✅ ' + a.title
+    case 'add_shopping': return '🛒 ' + a.title + (a.qty ? ' ×' + a.qty : '')
+    case 'add_event': return `📅 ${a.title} ${a.day}${a.time ? ' ' + a.time : ''}`
+  }
+  return x.tool
+}
+const PK = 'lokami_pending_do'
+export const setPending = (s: string) => { try { sessionStorage.setItem(PK, s) } catch { /* ignore */ } }
+export const takePending = () => { try { const s = sessionStorage.getItem(PK); sessionStorage.removeItem(PK); return s } catch { return null } }

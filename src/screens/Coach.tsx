@@ -6,7 +6,8 @@ import { today } from '../lib/dates'
 import { getCoach, setCoach, coachUrl, loadChat, saveChat, DEFAULT_MODEL, type CoachCfg, type Msg } from '../lib/coach'
 import { planDay } from '../lib/plans'
 import { tap } from '../lib/native'
-import { agentTurn, type Change } from '../lib/agent'
+import { agentTurn, linkPrompt, parseActions, applyActions, describe, takePending, type Change, type Action } from '../lib/agent'
+import { Sheet } from '../ui/Sheet'
 
 export function Coach() {
   const s = useStore(), [cfg, setCfg] = useState<CoachCfg>(getCoach()), [chat, setChat] = useState<Msg[]>(loadChat()), [q, setQ] = useState(''), [busy, setBusy] = useState(false), [chg, setChg] = useState<Record<number, Change[]>>({}), end = useRef<HTMLDivElement>(null)
@@ -20,13 +21,21 @@ export function Coach() {
     hl ? `sleep ${hl.sleep ?? '-'}h, water ${hl.water ?? '-'}, steps ${hl.steps ?? '-'}, weight ${hl.weight ?? '-'}` : '', md ? 'mood ' + md.score + '/5' : ''].filter(Boolean).join('\n')
   const send = async (text: string) => {
     if (!text.trim()) return; tap()
-    if (cfg.mode === 'link' || !cfg.key) { window.open(coachUrl(cfg.provider, ctx + '\n\n' + text), '_blank'); return }
+    if (cfg.mode === 'link' || !cfg.key) { window.open(coachUrl(cfg.provider, linkPrompt(text)), '_blank'); setQ(''); return }
     const next: Msg[] = [...chat, { role: 'user', content: text }]; setChat(next); setQ(''); setBusy(true)
     try { const r = await agentTurn(next.slice(-20), ctx); const done = [...next, { role: 'assistant' as const, content: r.reply || '✓' }]; setChat(done); saveChat(done); if (r.changes.length) setChg({ ...chg, [done.length - 1]: r.changes }) }
     catch (e) { toast('⚠️ ' + (e as Error).message) }
     setBusy(false)
   }
+  const [pend, setPend] = useState<Action[] | null>(null), [paste, setPaste] = useState(''), [applied, setApplied] = useState<Change[]>([])
+  const load = (raw: string) => { try { setPend(parseActions(raw)) } catch { toast('⚠️ ' + t('do_bad')) } }
+  useEffect(() => { const f = () => { const p = takePending(); if (p) load(p) }; f(); window.addEventListener('lokami-do', f); return () => window.removeEventListener('lokami-do', f) }, [])
+  const apply = () => { if (!pend) return; const r = applyActions(pend); setApplied(r.changes); setPend(null); setPaste(''); toast(r.errors.length ? '⚠️ ' + r.errors.join('; ') : '✓ ' + t('do_done', r.changes.length)) }
   return <div className="page">
+    {pend && <Sheet onClose={() => setPend(null)}><h2>🤖 {t('do_title')}</h2><p className="sm mut">{t('do_hint')}</p>
+      <div className="col" style={{ gap: 6 }}>{pend.map((x, i) => <span key={i} className="pill" style={{ alignSelf: 'flex-start' }}>{describe(x)}</span>)}</div>
+      <div className="row"><button className="btn" onClick={apply}>✓ {t('do_apply')}</button><button className="btn ghost" onClick={() => setPend(null)}>{t('cancel')}</button></div></Sheet>}
+    {applied.length > 0 && <div className="card col" style={{ gap: 6 }}><b>🤖 {t('do_done', applied.length)}</b>{applied.map((c, k) => <div key={k} className="row sm" style={{ gap: 8 }}><span className="pill">{c.text}</span>{c.undo && <button className="btn ghost sm" onClick={() => { c.undo!(); setApplied(applied.filter((_, j) => j !== k)); toast('↩') }}>↩ {t('undo')}</button>}</div>)}</div>}
     <div className="head"><div><h1>{t('coach')}</h1><p className="sm mut">{t('coach_sub')}</p></div></div>
     <div className="card col">
       <div className="seg">{(['claude', 'gpt'] as const).map(p => <button key={p} className={cfg.provider === p ? 'on' : ''} onClick={() => upd({ provider: p })}>{p === 'claude' ? '✳️ Claude' : '🤖 ChatGPT'}</button>)}</div>
@@ -44,6 +53,9 @@ export function Coach() {
       {chat.length > 0 && <button className="btn ghost sm" onClick={() => { setChat([]); saveChat([]) }}>{t('clear')}</button>}</div>}
     <div className="chips">{(cfg.mode === 'key' && cfg.key ? ['cq_today', 'cq_swap', 'cq_shop', 'cq_progress'] as const : ['cq_today', 'cq_food', 'cq_tired', 'cq_progress'] as const).map(k => <button key={k} className="chip" onClick={() => send(t(k))}>{t(k)}</button>)}</div>
     <form className="row" onSubmit={e => { e.preventDefault(); send(q) }}><input className="inp grow" placeholder={t('coach_ph')} value={q} onChange={e => setQ(e.target.value)} /><button className="btn" disabled={!q.trim() || busy}>{cfg.mode === 'key' && cfg.key ? '➤' : '↗'}</button></form>
+    {(cfg.mode === 'link' || !cfg.key) && <div className="card col" style={{ gap: 8 }}><b>📥 {t('do_paste_title')}</b><p className="sm mut">{t('do_paste_hint', cfg.provider === 'claude' ? 'Claude' : 'ChatGPT')}</p>
+      <textarea className="inp" rows={3} placeholder={t('do_paste_ph')} value={paste} onChange={e => setPaste(e.target.value)} />
+      <button className="btn" style={{ alignSelf: 'flex-start' }} disabled={!paste.trim()} onClick={() => load(paste)}>{t('do_check')}</button></div>}
     <CalendarLink />
   </div>
 }
