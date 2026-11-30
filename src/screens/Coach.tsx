@@ -53,7 +53,7 @@ export function CalendarLink() {
     let { data } = await sb.from('calendar_tokens').select('token').maybeSingle()
     if (!data) { const r = await sb.from('calendar_tokens').insert({}).select('token').single(); data = r.data }
     if (!data?.token) { setErr(true); return }
-    setUrl('https://yrunbzkqevpnazylkjzb.supabase.co/functions/v1/ics?t=' + data.token)
+    setUrl('https://xcxhxwakkydkgihfigfo.supabase.co/functions/v1/ics?t=' + data.token)
   }
   return <div className="card col" style={{ background: 'var(--sky)', color: 'var(--on)' }}><h2>📅 {t('cal_title')}</h2><p className="sm">{t('cal_hint')}</p>
     {!url ? <button className="btn" style={{ background: '#fff', alignSelf: 'flex-start' }} onClick={get}>{t('cal_get')}</button> : <>

@@ -6,7 +6,7 @@ export function Auth() {
   const s = useStore()
   const [mode, setMode] = useState<'in' | 'up'>('in'), [n, setN] = useState(''), [e, setE] = useState(''), [p, setP] = useState('')
   const [err, setErr] = useState(''), [info, setInfo] = useState(''), [busy, setBusy] = useState(false)
-  const map = (m: string) => /invalid login/i.test(m) ? t('err_login') : /not confirmed/i.test(m) ? t('err_confirm') : /rate|too many/i.test(m) ? t('err_rate') : /already/i.test(m) ? t('err_exists') : /fetch|network/i.test(m) ? t('err_net') : m
+  const map = (m: string) => /invalid login/i.test(m) ? t('err_login') : /not confirmed/i.test(m) ? t('err_confirm') : /rate|too many/i.test(m) ? t('err_rate') : /already/i.test(m) ? t('err_exists') : /fetch|network|load failed/i.test(m) ? t('err_net') : m
   async function submit(ev: React.FormEvent) {
     ev.preventDefault(); setErr(''); setInfo('')
     if (mode === 'up' && !n.trim()) return setErr(t('err_name'))
