@@ -46,7 +46,7 @@ function ExerciseCard({ prog, day, wid, ex, first }: { prog: Program; day: strin
       {last && <p className="sm mut">{t('last_time')} · {fmtDay(last.day)}: {last.sets.map(x => `${x.w}×${x.r}`).join(', ')}</p>}
       <div className="sets">{sets.map((x, i) => <div key={i} className="setrow"><span className="num">{i + 1}</span>
         <input className="inp num" inputMode="decimal" placeholder={t('kg')} value={x.w ?? ''} onChange={e => set(i, 'w', e.target.value)} aria-label={t('kg') + ' ' + (i + 1)} />
-        <span>×</span><input className="inp num" inputMode="numeric" placeholder={t('reps')} value={x.r ?? ''} onChange={e => set(i, 'r', e.target.value)} aria-label={t('reps') + ' ' + (i + 1)} /></div>)}</div>
+        <span>×</span><input className="inp num" inputMode="numeric" placeholder={t('reps')} value={x.r ?? ''} onChange={e => set(i, 'r', e.target.value)} aria-label={t('reps') + ' ' + (i + 1)} />{sets.length > 1 && <button className="btn ghost sm" aria-label={t('del_set')} onClick={() => setSets(sets.filter((_, j) => j !== i))}>✕</button>}</div>)}</div>
       <div className="row wrap"><button className="btn" onClick={save}>✓ {t('save')}</button>
         <button className="btn ghost sm" onClick={() => setSets([...sets, { w: sets[sets.length - 1]?.w ?? null, r: null }])}>+ {t('add_set')}</button>
         <button className="btn ghost sm" onClick={() => setTip(!tip)}>💡</button>

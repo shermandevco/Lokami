@@ -353,6 +353,7 @@ export const en = {
   ask_claude: 'Ask Claude',
   ask_gpt: 'Ask ChatGPT',
   coach_q_ex: 'Comment on my sets and what to change next time.',
+  del_set: 'Delete set',
   instead_of: 'instead of',
   busy_swap: 'Busy',
   back_to: 'Back to',

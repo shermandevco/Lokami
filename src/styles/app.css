@@ -309,7 +309,7 @@ html.native .page{padding-top:calc(var(--s5) + env(safe-area-inset-top,0px))}
 .exanim .b{animation:exsw 2.6s ease-in-out infinite}
 @keyframes exsw{0%,35%{opacity:0}50%,85%{opacity:1}100%{opacity:0}}
 .sets{display:flex;flex-direction:column;gap:6px}
-.setrow{display:grid;grid-template-columns:22px 1fr 14px 1fr;gap:8px;align-items:center;font-weight:800}
+.setrow{display:grid;grid-template-columns:22px 1fr 14px 1fr auto;gap:8px;align-items:center;font-weight:800}
 .setrow .inp{min-height:44px;text-align:center}
 .coachmsg{background:var(--lav);color:var(--on);border:2px solid var(--bdc);border-radius:16px 16px 16px 4px;padding:10px 12px;font-weight:600;font-size:15px;white-space:pre-wrap}
 .tcal{display:grid;grid-template-columns:22px repeat(7,1fr);gap:4px;text-align:center;align-items:center}
@@ -325,3 +325,4 @@ html.native .page{padding-top:calc(var(--s5) + env(safe-area-inset-top,0px))}
 .expics{cursor:zoom-in}
 .exbig{display:grid;gap:10px}
 .exbig .exanim{width:100%;height:auto;aspect-ratio:4/3}
+.setrow .btn.sm{min-width:36px;padding:0 8px}

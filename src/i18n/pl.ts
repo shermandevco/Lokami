@@ -353,6 +353,7 @@ export const pl: Record<Key, string> = {
   ask_claude: 'Zapytaj Claude',
   ask_gpt: 'Zapytaj ChatGPT',
   coach_q_ex: 'Skomentuj moje serie i co zmienić następnym razem.',
+  del_set: 'Usuń serię',
   instead_of: 'zamiast',
   busy_swap: 'Zajęte',
   back_to: 'Wróć do',
