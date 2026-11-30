@@ -31,3 +31,22 @@ describe('we', () => {
     expect(a).toBe(questionFor('abc', '2026-11-16', '2026-01-01')); expect(b).toBe((a + 1) % QUESTIONS); expect(a).toBeGreaterThanOrEqual(0)
   })
 })
+import { planDay, parsePlan, suggest, MASS12 } from '../src/lib/plans'
+describe('training plan', () => {
+  it('maps dates to the weekly slot, week and phase', () => {
+    expect(planDay(MASS12, '2026-11-30', '2026-11-30')!.slot).toBe('A')
+    expect(planDay(MASS12, '2026-11-30', '2026-12-03')!.workout!.id).toBe('B')
+    const d = planDay(MASS12, '2026-11-30', '2027-01-04')!; expect(d.week).toBe(6); expect(d.phase!.name).toBe('Обʼєм')
+    expect(planDay(MASS12, '2026-11-30', '2026-11-29')).toBeNull()
+  })
+  it('imports a plan pasted from an AI chat, with code fences', () => {
+    const p = parsePlan('```json\n' + JSON.stringify({ weeks: 8, week: ['A', 'rest', 'B', 'rest', 'A', 'rest', 'rest'], workouts: [{ id: 'A', title: 'A', ex: [{ name: 'Squat', sets: 3, reps: '8-10', rest: '2m', tip: '' }] }, { id: 'B', title: 'B', ex: [] }] }) + '\n```')
+    expect(p.weeks).toBe(8); expect(p.workouts[0].ex[0].key).toBe('A_0')
+    expect(() => parsePlan('{"week":[]}')).toThrow()
+  })
+  it('suggests more weight when every set reached the top of the range', () => {
+    const ex = MASS12.workouts[0].ex[1]
+    expect(suggest(ex, [{ w: 16, r: 12 }, { w: 16, r: 12 }, { w: 16, r: 12 }])).toBe('up:16')
+    expect(suggest(ex, [{ w: 16, r: 12 }, { w: 16, r: 10 }])).toBe('same:16')
+  })
+})

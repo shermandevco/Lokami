@@ -19,6 +19,8 @@ export const MODULES: Mod[] = [
   { id: 'health', color: 'var(--coral)', em: '❤️', label: 'health', group: 'grp_me', types: 'solo' },
   { id: 'insights', color: 'var(--lav)', em: '🔗', label: 'insights', group: 'grp_me', types: 'solo', home: true },
   { id: 'year', color: 'var(--sky)', em: '✨', label: 'year', group: 'grp_me', types: 'all', home: true },
+  { id: 'train', color: 'var(--peach)', em: '💪', label: 'train', group: 'grp_me', types: 'solo', home: true },
+  { id: 'coach', color: 'var(--lav)', em: '✳️', label: 'coach', group: 'grp_me', types: 'all' },
   { id: 'water', color: 'var(--sky)', em: '💧', label: 'water_t', group: 'grp_me', types: 'solo', home: true },
   { id: 'quit', color: 'var(--mint)', em: '🌱', label: 'quit_t', group: 'grp_me', types: 'solo' },
   { id: 'dlog', color: 'var(--pink)', em: '💘', label: 'dlog', group: 'grp_me', types: 'solo' },

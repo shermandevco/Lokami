@@ -1,6 +1,8 @@
 import { useRef, useState, useEffect } from 'react'
 import { type Route, rows, useStore, curSpace, spaceTasks, setLayout, go, switchSpace, createSpace, joinSpace, toast, editTask, upsert, home, type SpaceType } from '../store'
 import { tap } from '../lib/native'
+import { planDay } from '../lib/plans'
+import { getCoach } from '../lib/coach'
 import { toggleHabit } from './Habits'
 import { t, tn } from '../lib/i18n'
 import { today, diffDays, weekday, fmtFull, fmtDay, weekStart, num } from '../lib/dates'
@@ -72,6 +74,8 @@ export function Hub() {
       case 'goals': { const gs = rows('goals', s.cur, s); return gs.length ? gs.slice(0, 2).map(g => g.icon + ' ' + g.title).join(' · ') : t('goal_new') }
       case 'health': { const x = s.db.health_logs[me.id + ':' + now]; return x ? [x.sleep != null && '😴 ' + x.sleep, x.steps != null && '👟 ' + num(x.steps), x.weight != null && '⚖️ ' + x.weight].filter(Boolean).join('  ') || t('health_hint').split('.')[0] : t('health_hint').split('.')[0] }
       case 'quit': { const q = rows('items', s.cur, s).filter(i => i.kind === 'quit'); return q.length ? q.slice(0, 2).map(i => i.title + ' · ' + Math.floor((Date.now() - new Date((i.data as { since: string }).since).getTime()) / 864e5) + ' ' + t('days_short')).join('\n') : t('quit_new') }
+      case 'train': { const pr = rows('programs', home(s), s).find(p => p.active); if (!pr) return t('mass12'); const d = planDay(pr.plan, pr.start, now); return d ? `${t('week')} ${d.week} · ${d.workout ? d.workout.title : d.slot === 'climb' ? '🧗' : d.slot === 'sauna' ? '🧖' : '😴'}` : t('plan_out') }
+      case 'coach': return getCoach().provider === 'claude' ? 'Claude' : 'ChatGPT'
       case 'diary': return pg?.body.trim() ? pg.body.trim().slice(0, 60) : t('diary_write')
       case 'people': return tn('people_info', sp.members.length)
       default: return extraSub(id)

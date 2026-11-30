@@ -17,7 +17,7 @@ export interface DiaryPage extends Base { day: string; body: string }
 export interface Shop extends Base { title: string; qty: string | null; done: boolean }
 export interface Answer extends Base { day: string; q: number; body: string }
 export interface Expense extends Base { title: string; amount: number; currency: string; category: string; day: string; paid_by: string | null; split_ids: string[]; settle: boolean }
-export interface Health extends Base { day: string; weight: number | null; sleep: number | null; water: number | null; steps: number | null }
+export interface Health extends Base { day: string; weight: number | null; sleep: number | null; water: number | null; steps: number | null; chest?: number | null; waist?: number | null; arm?: number | null; thigh?: number | null }
 export interface Car extends Base { name: string; plate: string | null; year: number | null; icon: string; service_every: number | null; insurance_until: string | null; inspection_until: string | null }
 export interface CarLog extends Base { car_id: string; day: string; kind: 'fuel' | 'service' | 'repair' | 'other'; title: string | null; cost: number | null; mileage: number | null }
 export interface Goal extends Base { title: string; icon: string; target: number | null; unit: string | null; due: string | null; done: boolean }
@@ -28,15 +28,23 @@ export interface Item extends Base { kind: ItemKind; title: string; note: string
 export interface Log extends Base { kind: 'intim' | 'dlog' | 'poo'; day: string; started_at: string | null; ended_at: string | null; data: Record<string, unknown> }
 export interface Status extends Base { status: string; started_at: string; note: string | null }
 export interface PairDate extends Base { a: string; b: string; since: string }
-export interface Tables { tasks: Task; events: Event; habits: Habit; habit_logs: HabitLog; moods: Mood; diary_pages: DiaryPage; shopping_items: Shop; answers: Answer; expenses: Expense; health_logs: Health; cars: Car; car_logs: CarLog; goals: Goal; goal_logs: GoalLog; checkins: Checkin; items: Item; logs: Log; statuses: Status; pair_dates: PairDate }
+export interface SetRec { w: number | null; r: number | null }
+export interface Program extends Base { title: string; start: string; plan: Plan; active: boolean }
+export interface WorkoutLog extends Base { program_id: string; day: string; workout: string; ex: string; sets: SetRec[]; done: boolean; note: string | null }
+export interface PlanExercise { key: string; name: string; sets: number; reps: string; rest: string; tip: string; img?: string[]; video?: string }
+export interface PlanWorkout { id: string; title: string; note?: string; optional?: boolean; ex: PlanExercise[] }
+export interface PlanPhase { name: string; weeks: [number, number]; scheme: string; notes: string[] }
+/** week: 7 entries Mon..Sun, each a workout id, 'climb', 'sauna', 'rest' or any short label */
+export interface Plan { weeks: number; week: string[]; workouts: PlanWorkout[]; phases: PlanPhase[]; targets?: { kcal?: number; protein?: number; gain?: string }; notes?: string[] }
+export interface Tables { tasks: Task; events: Event; habits: Habit; habit_logs: HabitLog; moods: Mood; diary_pages: DiaryPage; shopping_items: Shop; answers: Answer; expenses: Expense; health_logs: Health; cars: Car; car_logs: CarLog; goals: Goal; goal_logs: GoalLog; checkins: Checkin; items: Item; logs: Log; statuses: Status; pair_dates: PairDate; programs: Program; workout_logs: WorkoutLog }
 export type Table = keyof Tables
-export const TABLES: Table[] = ['tasks', 'events', 'habits', 'habit_logs', 'moods', 'diary_pages', 'shopping_items', 'answers', 'expenses', 'health_logs', 'cars', 'car_logs', 'goals', 'goal_logs', 'checkins', 'items', 'logs', 'statuses', 'pair_dates']
+export const TABLES: Table[] = ['tasks', 'events', 'habits', 'habit_logs', 'moods', 'diary_pages', 'shopping_items', 'answers', 'expenses', 'health_logs', 'cars', 'car_logs', 'goals', 'goal_logs', 'checkins', 'items', 'logs', 'statuses', 'pair_dates', 'programs', 'workout_logs']
 type Db = { [K in Table]: Record<string, Tables[K]> }
-const emptyDb = (): Db => ({ tasks: {}, events: {}, habits: {}, habit_logs: {}, moods: {}, diary_pages: {}, shopping_items: {}, answers: {}, expenses: {}, health_logs: {}, cars: {}, car_logs: {}, goals: {}, goal_logs: {}, checkins: {}, items: {}, logs: {}, statuses: {}, pair_dates: {} })
+const emptyDb = (): Db => ({ tasks: {}, events: {}, habits: {}, habit_logs: {}, moods: {}, diary_pages: {}, shopping_items: {}, answers: {}, expenses: {}, health_logs: {}, cars: {}, car_logs: {}, goals: {}, goal_logs: {}, checkins: {}, items: {}, logs: {}, statuses: {}, pair_dates: {}, programs: {}, workout_logs: {} })
 export interface Layout { added?: string[]; hidden?: string[]; tiles?: string[]; sizes?: Record<string, 's' | 'w' | 'l'>; cards?: string[] }
 export interface Look { mode: 'auto' | 'light' | 'dark'; accent: string; bg: string }
 export interface Profile { id: string; email: string; n: string; a: string; home: string; cur: string; adult?: boolean }
-export type Route = 'water' | 'quit' | 'all' | 'cards' | 'movies' | 'wishes' | 'dreams' | 'notes' | 'coupons' | 'dates' | 'wheel' | 'challenge' | 'status' | 'intim' | 'dlog' | 'poo' | 'admin' | 'checkin' | 'insights' | 'year' | 'budget' | 'health' | 'garage' | 'goals' | 'hub' | 'feed' | 'shopping' | 'question' | 'today' | 'tasks' | 'planner' | 'habits' | 'mood' | 'diary' | 'people' | 'profile'
+export type Route = 'train' | 'coach' | 'water' | 'quit' | 'all' | 'cards' | 'movies' | 'wishes' | 'dreams' | 'notes' | 'coupons' | 'dates' | 'wheel' | 'challenge' | 'status' | 'intim' | 'dlog' | 'poo' | 'admin' | 'checkin' | 'insights' | 'year' | 'budget' | 'health' | 'garage' | 'goals' | 'hub' | 'feed' | 'shopping' | 'question' | 'today' | 'tasks' | 'planner' | 'habits' | 'mood' | 'diary' | 'people' | 'profile'
 
 export interface State {
   ready: boolean; profile: Profile | null; spaces: Space[]; cur: string
@@ -108,10 +116,11 @@ export function setLayout(p: Partial<Layout>) { const layout = { ...(state.layou
 /* ---------- sync ---------- */
 let flushT = 0, busy = false, again = false
 function schedule(ms = 400) { clearTimeout(flushT); flushT = window.setTimeout(syncNow, ms) }
+const MISSING = ['42P01', 'PGRST205', 'PGRST204', '42703']   // table/column not deployed yet
 async function flush() {
   for (const op of [...state.outbox]) {
     const { error } = await sb.from(op.table).upsert(op.row, { onConflict: op.table === 'space_layout' ? 'space_id' : 'id' })
-    if (error && !error.code) throw error                     // network: keep the op, try later
+    if (error && (!error.code || MISSING.includes(error.code))) { if (!error.code) throw error; continue }   // network or table not deployed yet: keep the op, try later
     if (error) console.warn('Lokami sync rejected', op.table, error.message)
     set({ outbox: state.outbox.filter(o => o !== op && !(o.table === op.table && o.key === op.key && o.row === op.row)) })
   }
@@ -132,12 +141,13 @@ async function pull() {
     ...TABLES.map(q),
   ])
   if (sp.error || pf.error || lo.error) throw sp.error || pf.error || lo.error
-  for (const g of got) if (g.error) throw g.error
+  for (const g of got) if (g.error && !MISSING.includes(g.error.code)) throw g.error
   const people: Record<string, Member> = {}; pf.data!.forEach(p => (people[p.id] = { id: p.id, n: p.n || '—', a: p.a || '🙂' }))
   const spaces: Space[] = sp.data!.map(s => ({ id: s.id, type: s.type, name: s.name || '', code: s.code, owner: s.owner, since: (s.data && s.data.since) || '', members: by[s.id].map(u => people[u] || { id: u, n: '—', a: '🙂' }) }))
     .sort((a, b) => (a.id === me.home ? -1 : b.id === me.home ? 1 : a.name.localeCompare(b.name)))
   const db = { ...state.db } as Record<Table, Record<string, Base>>, cursor = { ...state.cursor }, idset = new Set(ids)
   TABLES.forEach((tb, i) => {
+    if (got[i].error) return                                  // table not deployed yet: keep local rows
     const data = got[i].data as Base[], pending = new Set(state.outbox.filter(o => o.table === tb).map(o => o.key))
     db[tb] = prune(mergeRemote(state.db[tb] as Record<string, Base>, data, pending), idset, new Date())
     cursor[tb] = nextCursor(cursor[tb] || '', data)
