@@ -3,12 +3,13 @@ import { useStore, rows, home, toast } from '../store'
 import { sb } from '../lib/supabase'
 import { t } from '../lib/i18n'
 import { today } from '../lib/dates'
-import { getCoach, setCoach, ask, coachUrl, loadChat, saveChat, DEFAULT_MODEL, type CoachCfg, type Msg } from '../lib/coach'
+import { getCoach, setCoach, coachUrl, loadChat, saveChat, DEFAULT_MODEL, type CoachCfg, type Msg } from '../lib/coach'
 import { planDay } from '../lib/plans'
 import { tap } from '../lib/native'
+import { agentTurn, type Change } from '../lib/agent'
 
 export function Coach() {
-  const s = useStore(), [cfg, setCfg] = useState<CoachCfg>(getCoach()), [chat, setChat] = useState<Msg[]>(loadChat()), [q, setQ] = useState(''), [busy, setBusy] = useState(false), end = useRef<HTMLDivElement>(null)
+  const s = useStore(), [cfg, setCfg] = useState<CoachCfg>(getCoach()), [chat, setChat] = useState<Msg[]>(loadChat()), [q, setQ] = useState(''), [busy, setBusy] = useState(false), [chg, setChg] = useState<Record<number, Change[]>>({}), end = useRef<HTMLDivElement>(null)
   const upd = (c: Partial<CoachCfg>) => { const n = { ...cfg, ...c }; if (c.provider && !c.model) n.model = DEFAULT_MODEL[c.provider]; setCfg(n); setCoach(n) }
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [chat.length])
   const h = home(s), prog = rows('programs', h, s).find(p => p.active), pd = prog ? planDay(prog.plan, prog.start, today()) : null
@@ -21,7 +22,7 @@ export function Coach() {
     if (!text.trim()) return; tap()
     if (cfg.mode === 'link' || !cfg.key) { window.open(coachUrl(cfg.provider, ctx + '\n\n' + text), '_blank'); return }
     const next: Msg[] = [...chat, { role: 'user', content: text }]; setChat(next); setQ(''); setBusy(true)
-    try { const a = await ask([{ role: 'user', content: '[context]\n' + ctx }, { role: 'assistant', content: 'OK' }, ...next]); const done = [...next, { role: 'assistant' as const, content: a }]; setChat(done); saveChat(done) }
+    try { const r = await agentTurn(next.slice(-20), ctx); const done = [...next, { role: 'assistant' as const, content: r.reply || '✓' }]; setChat(done); saveChat(done); if (r.changes.length) setChg({ ...chg, [done.length - 1]: r.changes }) }
     catch (e) { toast('⚠️ ' + (e as Error).message) }
     setBusy(false)
   }
@@ -37,10 +38,11 @@ export function Coach() {
         <p className="sm mut">🔒 {t('coach_key_hint')} <a href={cfg.provider === 'claude' ? 'https://console.anthropic.com/settings/keys' : 'https://platform.openai.com/api-keys'} target="_blank" rel="noopener">{t('get_key')}</a></p></>}
     </div>
     {cfg.mode === 'key' && cfg.key && <div className="card col" style={{ gap: 10 }}>
-      {!chat.length && <p className="sm mut">{t('coach_empty')}</p>}
-      {chat.map((m, i) => <div key={i} className={'bubble ' + m.role}>{m.content}</div>)}{busy && <div className="bubble assistant">…</div>}<div ref={end} />
+      {!chat.length && <p className="sm mut">{t('coach_empty')}</p>}{!chat.length && <p className="sm">🛠 {t('coach_agent')}</p>}
+      {chat.map((m, i) => <div key={i} className="col" style={{ gap: 6 }}><div className={'bubble ' + m.role}>{m.content}</div>
+        {chg[i]?.map((c, k) => <div key={k} className="row sm" style={{ gap: 8 }}><span className="pill">🤖 {c.text}</span>{c.undo && <button className="btn ghost sm" onClick={() => { c.undo!(); setChg({ ...chg, [i]: chg[i].filter((_, j) => j !== k) }); toast('↩') }}>↩ {t('undo')}</button>}</div>)}</div>)}{busy && <div className="bubble assistant">…</div>}<div ref={end} />
       {chat.length > 0 && <button className="btn ghost sm" onClick={() => { setChat([]); saveChat([]) }}>{t('clear')}</button>}</div>}
-    <div className="chips">{(['cq_today', 'cq_food', 'cq_tired', 'cq_progress'] as const).map(k => <button key={k} className="chip" onClick={() => send(t(k))}>{t(k)}</button>)}</div>
+    <div className="chips">{(cfg.mode === 'key' && cfg.key ? ['cq_today', 'cq_swap', 'cq_shop', 'cq_progress'] as const : ['cq_today', 'cq_food', 'cq_tired', 'cq_progress'] as const).map(k => <button key={k} className="chip" onClick={() => send(t(k))}>{t(k)}</button>)}</div>
     <form className="row" onSubmit={e => { e.preventDefault(); send(q) }}><input className="inp grow" placeholder={t('coach_ph')} value={q} onChange={e => setQ(e.target.value)} /><button className="btn" disabled={!q.trim() || busy}>{cfg.mode === 'key' && cfg.key ? '➤' : '↗'}</button></form>
     <CalendarLink />
   </div>
