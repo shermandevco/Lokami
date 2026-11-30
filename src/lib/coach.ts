@@ -1,4 +1,4 @@
-import { getLang } from './i18n'
+import { getLang, t } from './i18n'
 /**
  * AI coach. Each person picks their own AI:
  *  - "key": their own Anthropic or OpenAI API key, kept only in this browser (never sent to Lokami servers);
@@ -22,18 +22,23 @@ Never shame missed days. You are not a doctor: for pain, injury, dizziness or me
 
 export const coachUrl = (p: Provider, text: string) => p === 'claude' ? 'https://claude.ai/new?q=' + encodeURIComponent(system() + '\n\n' + text) : 'https://chatgpt.com/?q=' + encodeURIComponent(system() + '\n\n' + text)
 
+/** No credits / bad key → switch the coach to link mode so the app stops calling the API, and say it plainly. */
+export function apiErr(msg: string): Error {
+  if (/credit|quota|billing|insufficient|invalid.*key|incorrect api key|authentication/i.test(msg)) { const c = getCoach(); setCoach({ ...c, mode: 'link' }); return new Error(t('coach_nokey')) }
+  return new Error(msg)
+}
 export interface Msg { role: 'user' | 'assistant'; content: string }
 export async function ask(messages: Msg[], cfg = getCoach()): Promise<string> {
   if (!cfg.key) throw new Error('no key')
   if (cfg.provider === 'claude') {
     const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': cfg.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
       body: JSON.stringify({ model: cfg.model || DEFAULT_MODEL.claude, max_tokens: 500, system: system(), messages }) })
-    const j = await r.json(); if (!r.ok) throw new Error(j?.error?.message || 'HTTP ' + r.status)
+    const j = await r.json(); if (!r.ok) throw apiErr(j?.error?.message || 'HTTP ' + r.status)
     return (j.content || []).filter((b: { type: string }) => b.type === 'text').map((b: { text: string }) => b.text).join('\n').trim()
   }
   const r = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + cfg.key },
     body: JSON.stringify({ model: cfg.model || DEFAULT_MODEL.gpt, messages: [{ role: 'system', content: system() }, ...messages] }) })
-  const j = await r.json(); if (!r.ok) throw new Error(j?.error?.message || 'HTTP ' + r.status)
+  const j = await r.json(); if (!r.ok) throw apiErr(j?.error?.message || 'HTTP ' + r.status)
   return (j.choices?.[0]?.message?.content || '').trim()
 }
 const H = 'lokami_coach_chat'
@@ -47,12 +52,12 @@ export async function askPhoto(text: string, dataUrl: string, cfg = getCoach()):
   if (cfg.provider === 'claude') {
     const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': cfg.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
       body: JSON.stringify({ model: cfg.model || DEFAULT_MODEL.claude, max_tokens: 500, system: system(), messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } }, { type: 'text', text }] }] }) })
-    const j = await r.json(); if (!r.ok) throw new Error(j?.error?.message || 'HTTP ' + r.status)
+    const j = await r.json(); if (!r.ok) throw apiErr(j?.error?.message || 'HTTP ' + r.status)
     return (j.content || []).filter((b: { type: string }) => b.type === 'text').map((b: { text: string }) => b.text).join('\n').trim()
   }
   const r = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + cfg.key },
     body: JSON.stringify({ model: cfg.model || DEFAULT_MODEL.gpt, messages: [{ role: 'system', content: system() }, { role: 'user', content: [{ type: 'text', text }, { type: 'image_url', image_url: { url: dataUrl } }] }] }) })
-  const j = await r.json(); if (!r.ok) throw new Error(j?.error?.message || 'HTTP ' + r.status)
+  const j = await r.json(); if (!r.ok) throw apiErr(j?.error?.message || 'HTTP ' + r.status)
   return (j.choices?.[0]?.message?.content || '').trim()
 }
 /** Shrink a camera photo to max 1024px jpeg so it is cheap to send. */

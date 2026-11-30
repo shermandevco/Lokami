@@ -353,6 +353,7 @@ export const en = {
   ask_claude: 'Ask Claude',
   ask_gpt: 'Ask ChatGPT',
   coach_q_ex: 'Comment on my sets and what to change next time.',
+  coach_nokey: "The AI key has no credits, so I switched the coach to chat-link mode. Tap again — it will open in the chat app.",
   swap_chat: "Suggest 3 replacements and give the replace_exercise action for the one you recommend first.",
   swap_chat_photo: "I will attach a photo of the free equipment in this chat — tell me ✅/❌ whether it is OK and give the replace_exercise action.",
   swap_chat_hint: "{0} opens with your plan. Tap the link in its answer — the swap appears here. For a photo, attach it in that chat.",

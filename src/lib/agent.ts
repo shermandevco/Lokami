@@ -1,7 +1,7 @@
 // In-app agent: the coach chat can change Lokami data through tools. Runs fully in the browser with the user's own key;
 // every change goes through the normal store (upsert → outbox → sync), so it shows up for everyone in the space.
 import { getState, upsert, home, rows, addTask, type PlanExercise, type Program, type Plan } from '../store'
-import { system, getCoach, DEFAULT_MODEL, type CoachCfg } from './coach'
+import { system, apiErr, getCoach, DEFAULT_MODEL, type CoachCfg } from './coach'
 import { today } from './dates'
 import { dayId } from './me'
 
@@ -76,7 +76,7 @@ export async function agentTurn(history: Turn[], context: string, cfg: CoachCfg 
     for (let i = 0; i < 8; i++) {
       const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': cfg.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
         body: JSON.stringify({ model: cfg.model || DEFAULT_MODEL.claude, max_tokens: 1500, system: sys, tools: TOOLS, messages: msgs }) })
-      const j = await r.json(); if (!r.ok) throw new Error(j?.error?.message || 'HTTP ' + r.status)
+      const j = await r.json(); if (!r.ok) throw apiErr(j?.error?.message || 'HTTP ' + r.status)
       msgs.push({ role: 'assistant', content: j.content })
       const uses = (j.content || []).filter((b: Args) => b.type === 'tool_use')
       if (!uses.length) return { reply: (j.content || []).filter((b: Args) => b.type === 'text').map((b: Args) => b.text).join('\n').trim(), changes }
@@ -89,7 +89,7 @@ export async function agentTurn(history: Turn[], context: string, cfg: CoachCfg 
   for (let i = 0; i < 8; i++) {
     const r = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + cfg.key },
       body: JSON.stringify({ model: cfg.model || DEFAULT_MODEL.gpt, messages: msgs, tools }) })
-    const j = await r.json(); if (!r.ok) throw new Error(j?.error?.message || 'HTTP ' + r.status)
+    const j = await r.json(); if (!r.ok) throw apiErr(j?.error?.message || 'HTTP ' + r.status)
     const m = j.choices?.[0]?.message; msgs.push(m)
     if (!m?.tool_calls?.length) return { reply: (m?.content || '').trim(), changes }
     for (const c of m.tool_calls) { let a: Args = {}; try { a = JSON.parse(c.function.arguments || '{}') } catch { /* empty */ }

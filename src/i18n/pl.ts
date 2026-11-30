@@ -353,6 +353,7 @@ export const pl: Record<Key, string> = {
   ask_claude: 'Zapytaj Claude',
   ask_gpt: 'Zapytaj ChatGPT',
   coach_q_ex: 'Skomentuj moje serie i co zmienić następnym razem.',
+  coach_nokey: "Klucz AI nie ma środków, więc przełączyłem trenera na tryb linku do czatu. Kliknij jeszcze raz — otworzy się w aplikacji czatu.",
   swap_chat: "Zaproponuj 3 zamienniki i daj akcję replace_exercise dla tego, który polecasz najbardziej.",
   swap_chat_photo: "Dołączę w tym czacie zdjęcie wolnego sprzętu — napisz ✅/❌ czy się nadaje i daj akcję replace_exercise.",
   swap_chat_hint: "{0} otworzy się z twoim planem. Kliknij link z odpowiedzi — zamiana pojawi się tutaj. Zdjęcie dołącz w tamtym czacie.",
