@@ -322,3 +322,6 @@ html.native .page{padding-top:calc(var(--s5) + env(safe-area-inset-top,0px))}
 .bubble{max-width:88%;padding:10px 12px;border-radius:16px;border:2px solid var(--bdc);white-space:pre-wrap;font-size:15px;font-weight:500}
 .bubble.user{align-self:flex-end;background:var(--lime);color:#1d1a16;border-radius:16px 16px 4px 16px}
 .bubble.assistant{align-self:flex-start;background:var(--lav);color:#1d1a16;border-radius:16px 16px 16px 4px}
+.expics{cursor:zoom-in}
+.exbig{display:grid;gap:10px}
+.exbig .exanim{width:100%;height:auto;aspect-ratio:4/3}

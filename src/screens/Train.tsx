@@ -22,18 +22,19 @@ function ExerciseCard({ prog, day, wid, ex, first }: { prog: Program; day: strin
   const s = useStore(), id = logId(prog.id, day, ex.key), log = s.db.workout_logs[id]
   const last = useMemo(() => Object.values(s.db.workout_logs).filter(l => l.program_id === prog.id && l.ex === ex.key && l.day < day && l.done && !l.deleted_at).sort((a, b) => b.day.localeCompare(a.day))[0], [s.db.workout_logs, prog.id, ex.key, day])
   const init = (): SetRec[] => log?.sets?.length ? log.sets : Array.from({ length: ex.sets }, (_, i) => ({ w: last?.sets?.[i]?.w ?? last?.sets?.[0]?.w ?? null, r: null }))
-  const [sets, setSets] = useState<SetRec[]>(init), [open, setOpen] = useState(!log?.done && first), [tip, setTip] = useState(false), [ai, setAi] = useState(''), [busy, setBusy] = useState(false)
+  const [sets, setSets] = useState<SetRec[]>(init), [open, setOpen] = useState(!log?.done && first), [tip, setTip] = useState(false), [ai, setAi] = useState(''), [busy, setBusy] = useState(false), [big, setBig] = useState(false)
   const sug = suggest(ex, last?.sets), coach = getCoach()
   const ctx = (ss: SetRec[]) => `${prog.title}, ${t('week')} ${planDay(prog.plan, prog.start, day)?.week}. ${ex.name}: ${t('target_sets')} ${ex.sets}×${ex.reps}. ${t('today')}: ${ss.map(x => `${x.w ?? '?'}kg×${x.r ?? '?'}`).join(', ')}. ${last ? t('last_time') + ' (' + last.day + '): ' + last.sets.map(x => `${x.w}kg×${x.r}`).join(', ') : ''}`
   const save = async () => {
     tap(); const clean = sets.map(x => ({ w: x.w, r: x.r }))
     upsert('workout_logs', id, { program_id: prog.id, day, workout: wid, ex: ex.key, sets: clean, done: true, note: null, deleted_at: null }, prog.space_id); setOpen(false)
-    if (coach.mode === 'key' && coach.key && coach.auto) { setBusy(true); try { setAi(await ask([{ role: 'user', content: ctx(clean) }])) } catch (e) { setAi('⚠️ ' + (e as Error).message) } setBusy(false) }
+    if (coach.mode === 'key' && coach.key && coach.auto) comment(clean)
   }
+  const comment = async (ss: SetRec[]) => { setBusy(true); setAi(''); try { setAi(await ask([{ role: 'user', content: ctx(ss) }])) } catch (e) { setAi('⚠️ ' + (e as Error).message) } setBusy(false) }
   const set = (i: number, k: 'w' | 'r', v: string) => setSets(sets.map((x, j) => j === i ? { ...x, [k]: v === '' ? null : Number(v.replace(',', '.')) } : x))
   return <div className={'excard' + (log?.done ? ' done' : '')}>
     <button className="exhead" onClick={() => setOpen(!open)}>
-      <div className="expics">{(ex.img || []).slice(0, 2).map(i => <Anim key={i} img={i} />)}{!ex.img?.length && <span style={{ fontSize: 32 }}>🏋️</span>}</div>
+      <div className="expics" role="button" aria-label="zoom" onClick={e => { if (ex.img?.length) { e.stopPropagation(); setBig(true) } }}>{(ex.img || []).slice(0, 2).map(i => <Anim key={i} img={i} />)}{!ex.img?.length && <span style={{ fontSize: 32 }}>🏋️</span>}</div>
       <div className="grow"><b>{ex.name}</b><div className="sm mut">{ex.sets} × {ex.reps} · {ex.rest}</div>
         {log?.done ? <div className="sm" style={{ fontWeight: 700 }}>✓ {log.sets.map(x => `${x.w ?? '–'}×${x.r ?? '–'}`).join('  ')}</div>
           : sug && <span className="pill" style={{ marginTop: 4, display: 'inline-block' }}>{sug.startsWith('up') ? '⬆ ' + t('go_heavier', +sug.split(':')[1]) : '↻ ' + t('same_weight', +sug.split(':')[1])}</span>}</div>
@@ -52,6 +53,8 @@ function ExerciseCard({ prog, day, wid, ex, first }: { prog: Program; day: strin
     </div>}
     {busy && <p className="coachmsg">…</p>}
     {ai && <p className="coachmsg">{coach.provider === 'claude' ? '✳️' : '🤖'} {ai}</p>}
+    {log?.done && !ai && !busy && coach.mode === 'key' && coach.key && <button className="btn ghost sm" onClick={() => comment(log.sets)}>{coach.provider === 'claude' ? '✳️' : '🤖'} {t('coach_comment')}</button>}
+    {big && <Sheet onClose={() => setBig(false)}><h2>{ex.name}</h2><div className="exbig">{(ex.img || []).slice(0, 2).map(i => <Anim key={i} img={i} />)}</div>{ex.tip && <p className="sm">{ex.tip}</p>}<button className="btn ghost" onClick={() => setBig(false)}>{t('close')}</button></Sheet>}
     {log?.done && coach.mode === 'link' && <a className="btn ghost sm" href={coachUrl(coach.provider, ctx(log.sets) + '\n' + t('coach_q_ex'))} target="_blank" rel="noopener">{coach.provider === 'claude' ? '✳️ ' + t('ask_claude') : '🤖 ' + t('ask_gpt')}</a>}
   </div>
 }

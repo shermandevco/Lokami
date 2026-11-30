@@ -353,6 +353,8 @@ export const en = {
   ask_claude: 'Ask Claude',
   ask_gpt: 'Ask ChatGPT',
   coach_q_ex: 'Comment on my sets and what to change next time.',
+  close: 'Close',
+  coach_comment: 'Coach comment',
   plan_weeks: '{0} weeks',
   workout: 'Workout',
   optional: 'optional',
