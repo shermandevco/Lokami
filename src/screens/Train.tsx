@@ -4,6 +4,7 @@ import { t } from '../lib/i18n'
 import { today, addDays, fmtDay, num, weekStart } from '../lib/dates'
 import { MASS12, planDay, parsePlan, suggest } from '../lib/plans'
 import { getCoach, ask, askPhoto, shrink, coachUrl } from '../lib/coach'
+import { linkPrompt } from '../lib/agent'
 import { dayId } from '../lib/me'
 import { tap } from '../lib/native'
 import { Sheet } from '../ui/Sheet'
@@ -60,16 +61,17 @@ function ExerciseCard({ prog, day, wid, ex, first }: { prog: Program; day: strin
     {busy && <p className="coachmsg">…</p>}
     {ai && <p className="coachmsg">{coach.provider === 'claude' ? '✳️' : '🤖'} {ai}</p>}
     {log?.done && !ai && !busy && coach.mode === 'key' && coach.key && <button className="btn ghost sm" onClick={() => comment(log.sets)}>{coach.provider === 'claude' ? '✳️' : '🤖'} {t('coach_comment')}</button>}
-    {swapOpen && <SwapSheet ex={ex} swap={swap} onPick={setSwap} onClose={() => setSwapOpen(false)} />}
+    {swapOpen && <SwapSheet wid={wid} ex={ex} swap={swap} onPick={setSwap} onClose={() => setSwapOpen(false)} />}
     {big && <Sheet onClose={() => setBig(false)}><h2>{ex.name}</h2><div className="exbig">{(ex.img || []).slice(0, 2).map(i => <Anim key={i} img={i} />)}</div>{ex.tip && <p className="sm">{ex.tip}</p>}<button className="btn ghost" onClick={() => setBig(false)}>{t('close')}</button></Sheet>}
     {log?.done && coach.mode === 'link' && <a className="btn ghost sm" href={coachUrl(coach.provider, ctx(log.sets) + '\n' + t('coach_q_ex'))} target="_blank" rel="noopener">{coach.provider === 'claude' ? '✳️ ' + t('ask_claude') : '🤖 ' + t('ask_gpt')}</a>}
   </div>
 }
 
-function SwapSheet({ ex, swap, onPick, onClose }: { ex: PlanExercise; swap: string; onPick: (n: string) => void; onClose: () => void }) {
+function SwapSheet({ wid, ex, swap, onPick, onClose }: { wid: string; ex: PlanExercise; swap: string; onPick: (n: string) => void; onClose: () => void }) {
   const coach = getCoach(), hasKey = coach.mode === 'key' && !!coach.key
   const [alts, setAlts] = useState<string[]>([]), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [photo, setPhoto] = useState(''), [verdict, setVerdict] = useState(''), [own, setOwn] = useState('')
   const q = t('swap_q', ex.name, ex.sets + '×' + ex.reps)
+  const viaChat = (photo = false) => window.open(coachUrl(coach.provider, linkPrompt(q + ` (workout_id ${wid}, ex_key ${ex.key}). ` + (photo ? t('swap_chat_photo') : t('swap_chat')))), '_blank')
   const load = async () => { setBusy(true); setErr(''); try { const r = await ask([{ role: 'user', content: q + '\n' + t('swap_fmt') }]); setAlts(r.split('\n').map(l => l.replace(/^[\s\-*•\d.)]+/, '').replace(/\*\*/g, '').trim()).filter(l => l && l.length < 70).slice(0, 4)) } catch (e) { setErr((e as Error).message) } setBusy(false) }
   const onFile = async (f?: File) => { if (!f) return; setBusy(true); setErr(''); setVerdict(''); try { const d = await shrink(f); setPhoto(d); setVerdict(await askPhoto(t('photo_q', ex.name, ex.sets + '×' + ex.reps), d)) } catch (e) { setErr((e as Error).message) } setBusy(false) }
   return <Sheet onClose={onClose}><h2>🔄 {t('busy_swap')}</h2><p className="sm mut">{ex.name} · {ex.sets}×{ex.reps}</p>
@@ -82,11 +84,12 @@ function SwapSheet({ ex, swap, onPick, onClose }: { ex: PlanExercise; swap: stri
       {verdict && <><p className="coachmsg">{coach.provider === 'claude' ? '✳️' : '🤖'} {verdict}</p>
         <div className="row"><input className="inp grow" placeholder={t('swap_name')} value={own} onChange={e => setOwn(e.target.value)} /><button className="btn" onClick={() => onPick(own.trim() || '📷 ' + t('swap_photo_name'))}>✓</button></div></>}
     </> : <>
-      <a className="btn" href={coachUrl(coach.provider, q)} target="_blank" rel="noopener">{coach.provider === 'claude' ? '✳️ ' + t('ask_claude') : '🤖 ' + t('ask_gpt')}</a>
-      <p className="sm mut">📷 {t('swap_photo_key')}</p>
+      <button className="btn" onClick={() => viaChat()}>{coach.provider === 'claude' ? '✳️' : '🤖'} {t('swap_suggest')}</button>
+      <button className="btn ghost" onClick={() => viaChat(true)}>📷 {t('swap_photo')}</button>
+      <p className="sm mut">{t('swap_chat_hint', coach.provider === 'claude' ? 'Claude' : 'ChatGPT')}</p>
     </>}
     {!verdict && <div className="row"><input className="inp grow" placeholder={t('swap_name')} value={own} onChange={e => setOwn(e.target.value)} /><button className="btn ghost" disabled={!own.trim()} onClick={() => onPick(own.trim())}>✓</button></div>}
-    {busy && <p className="coachmsg">…</p>}{err && <p className="sm">⚠️ {err}</p>}
+    {busy && <p className="coachmsg">…</p>}{err && <><p className="sm">⚠️ {err}</p><button className="btn ghost sm" onClick={() => viaChat(!!photo)}>↗ {t('swap_via_chat')}</button></>}
     <button className="btn ghost" onClick={onClose}>{t('close')}</button></Sheet>
 }
 
