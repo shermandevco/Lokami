@@ -172,8 +172,9 @@ window.addEventListener('online', () => syncNow()); window.addEventListener('off
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow() })
 
 /* ---------- session ---------- */
+const withTimeout = <T,>(p: Promise<T>, ms: number, fallback: T): Promise<T> => Promise.race([p, new Promise<T>(r => setTimeout(() => r(fallback), ms))])
 async function enter(user: { id: string; email?: string; user_metadata?: { n?: string } }) {
-  const cached = (await idbGet(key(user.id)).catch(() => null)) as Partial<State> | null
+  const cached = (await withTimeout(idbGet(key(user.id)), 2500, null).catch(() => null)) as Partial<State> | null   // IndexedDB can hang in in-app browsers
   if (cached && (cached as { tasks?: Db['tasks'] }).tasks) { cached.db = { ...emptyDb(), tasks: (cached as { tasks: Db['tasks'] }).tasks }; cached.cursor = {} }   // v2.0 cache shape
   if (cached) cached.db = { ...emptyDb(), ...(cached.db || {}) }
   if (cached?.profile) { set({ ...cached, ready: true }, false); setLang(state.lang); applyLook() }
@@ -191,7 +192,8 @@ async function enter(user: { id: string; email?: string; user_metadata?: { n?: s
 export async function boot() {
   try { const l = localStorage.getItem('lokami_lang'); if (l !== null) state.lang = +l } catch { /* ignore */ }
   setLang(state.lang); applyLook()
-  const { data } = await sb.auth.getSession().catch(() => ({ data: { session: null } }))
+  setTimeout(() => { if (!state.ready) set({ ready: true }, false) }, 6000)   // never leave the user on a blank screen
+  const { data } = await withTimeout(sb.auth.getSession(), 5000, { data: { session: null } } as never).catch(() => ({ data: { session: null } }))
   if (data.session) await enter(data.session.user); else set({ ready: true }, false)
 }
 export async function signIn(email: string, password: string) { const { data, error } = await sb.auth.signInWithPassword({ email, password }); if (error) return error.message; await enter(data.user); return '' }
