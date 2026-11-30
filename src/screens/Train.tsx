@@ -39,15 +39,16 @@ function ExerciseCard({ prog, day, wid, ex, first }: { prog: Program; day: strin
   return <div className={'excard' + (log?.done ? ' done' : '')}>
     <button className="exhead" onClick={() => setOpen(!open)}>
       <div className="expics" role="button" aria-label="zoom" onClick={e => { if (ex.img?.length) { e.stopPropagation(); setBig(true) } }}>{(ex.img || []).slice(0, 2).map(i => <Anim key={i} img={i} />)}{!ex.img?.length && <span style={{ fontSize: 32 }}>🏋️</span>}</div>
-      <div className="grow"><b>{swap || ex.name}</b>{swap && <div className="sm mut">🔄 {t('instead_of')} {ex.name}</div>}<div className="sm mut">{ex.sets} × {ex.reps} · {ex.rest}</div>
-        {log?.done ? <div className="sm" style={{ fontWeight: 700 }}>✓ {log.sets.map(x => `${x.w ?? '–'}×${x.r ?? '–'}`).join('  ')}</div>
+      <div className="grow"><b>{swap || ex.name}</b>{swap && <div className="sm mut">🔄 {t('instead_of')} {ex.name}</div>}<div className="sm mut">{ex.sets} × {ex.reps} · {ex.rest}{ex.bw && ' · 🤸 ' + t('bodyweight')}</div>
+        {log?.done ? <div className="sm" style={{ fontWeight: 700 }}>✓ {log.sets.map(x => `${x.w ?? (ex.bw ? t('bw_short') : '–')}×${x.r ?? '–'}`).join('  ')}</div>
           : sug && <span className="pill" style={{ marginTop: 4, display: 'inline-block' }}>{sug.startsWith('up') ? '⬆ ' + t('go_heavier', +sug.split(':')[1]) : '↻ ' + t('same_weight', +sug.split(':')[1])}</span>}</div>
       <span className="mini-check" style={log?.done ? { background: 'var(--mint)', color: '#1d1a16' } : undefined}>✓</span>
     </button>
     {open && <div className="col" style={{ gap: 8 }}>
+      {ex.bw && <p className="sm mut">🤸 {t('bw_hint')}</p>}
       {last && <p className="sm mut">{t('last_time')} · {fmtDay(last.day)}: {last.sets.map(x => `${x.w}×${x.r}`).join(', ')}</p>}
       <div className="sets">{sets.map((x, i) => <div key={i} className="setrow"><span className="num">{i + 1}</span>
-        <input className="inp num" inputMode="decimal" placeholder={t('kg')} value={val(i, 'w')} onChange={e => set(i, 'w', e.target.value)} aria-label={t('kg') + ' ' + (i + 1)} />
+        <input className="inp num" inputMode="decimal" placeholder={ex.bw ? '+' + t('kg') : t('kg')} value={val(i, 'w')} onChange={e => set(i, 'w', e.target.value)} aria-label={t('kg') + ' ' + (i + 1)} />
         <span>×</span><input className="inp num" inputMode="numeric" placeholder={t('reps')} value={val(i, 'r')} onChange={e => set(i, 'r', e.target.value)} aria-label={t('reps') + ' ' + (i + 1)} />{sets.length > 1 && <button className="btn ghost sm" aria-label={t('del_set')} onClick={() => { setRaw({}); setSets(sets.filter((_, j) => j !== i)) }}>✕</button>}</div>)}</div>
       <div className="row wrap"><button className="btn" onClick={save}>✓ {t('save')}</button>
         <button className="btn ghost sm" onClick={() => setSets([...sets, { w: sets[sets.length - 1]?.w ?? null, r: null }])}>+ {t('add_set')}</button>
