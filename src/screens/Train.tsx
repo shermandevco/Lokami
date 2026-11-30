@@ -33,7 +33,9 @@ function ExerciseCard({ prog, day, wid, ex, first }: { prog: Program; day: strin
     if (coach.mode === 'key' && coach.key && coach.auto) comment(clean)
   }
   const comment = async (ss: SetRec[]) => { setBusy(true); setAi(''); try { setAi(await ask([{ role: 'user', content: ctx(ss) }])) } catch (e) { setAi('⚠️ ' + (e as Error).message) } setBusy(false) }
-  const set = (i: number, k: 'w' | 'r', v: string) => setSets(sets.map((x, j) => j === i ? { ...x, [k]: v === '' ? null : Number(v.replace(',', '.')) } : x))
+  const [raw, setRaw] = useState<Record<string, string>>({})
+  const set = (i: number, k: 'w' | 'r', v: string) => { v = v.replace(',', '.'); if (!/^\d*\.?\d*$/.test(v)) return; setRaw({ ...raw, [k + i]: v }); const n = parseFloat(v); setSets(sets.map((x, j) => j === i ? { ...x, [k]: isNaN(n) ? null : n } : x)) }
+  const val = (i: number, k: 'w' | 'r') => raw[k + i] ?? String(sets[i]?.[k] ?? '')
   return <div className={'excard' + (log?.done ? ' done' : '')}>
     <button className="exhead" onClick={() => setOpen(!open)}>
       <div className="expics" role="button" aria-label="zoom" onClick={e => { if (ex.img?.length) { e.stopPropagation(); setBig(true) } }}>{(ex.img || []).slice(0, 2).map(i => <Anim key={i} img={i} />)}{!ex.img?.length && <span style={{ fontSize: 32 }}>🏋️</span>}</div>
@@ -45,8 +47,8 @@ function ExerciseCard({ prog, day, wid, ex, first }: { prog: Program; day: strin
     {open && <div className="col" style={{ gap: 8 }}>
       {last && <p className="sm mut">{t('last_time')} · {fmtDay(last.day)}: {last.sets.map(x => `${x.w}×${x.r}`).join(', ')}</p>}
       <div className="sets">{sets.map((x, i) => <div key={i} className="setrow"><span className="num">{i + 1}</span>
-        <input className="inp num" inputMode="decimal" placeholder={t('kg')} value={x.w ?? ''} onChange={e => set(i, 'w', e.target.value)} aria-label={t('kg') + ' ' + (i + 1)} />
-        <span>×</span><input className="inp num" inputMode="numeric" placeholder={t('reps')} value={x.r ?? ''} onChange={e => set(i, 'r', e.target.value)} aria-label={t('reps') + ' ' + (i + 1)} />{sets.length > 1 && <button className="btn ghost sm" aria-label={t('del_set')} onClick={() => setSets(sets.filter((_, j) => j !== i))}>✕</button>}</div>)}</div>
+        <input className="inp num" inputMode="decimal" placeholder={t('kg')} value={val(i, 'w')} onChange={e => set(i, 'w', e.target.value)} aria-label={t('kg') + ' ' + (i + 1)} />
+        <span>×</span><input className="inp num" inputMode="numeric" placeholder={t('reps')} value={val(i, 'r')} onChange={e => set(i, 'r', e.target.value)} aria-label={t('reps') + ' ' + (i + 1)} />{sets.length > 1 && <button className="btn ghost sm" aria-label={t('del_set')} onClick={() => { setRaw({}); setSets(sets.filter((_, j) => j !== i)) }}>✕</button>}</div>)}</div>
       <div className="row wrap"><button className="btn" onClick={save}>✓ {t('save')}</button>
         <button className="btn ghost sm" onClick={() => setSets([...sets, { w: sets[sets.length - 1]?.w ?? null, r: null }])}>+ {t('add_set')}</button>
         <button className="btn ghost sm" onClick={() => setTip(!tip)}>💡</button>
