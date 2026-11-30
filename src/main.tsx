@@ -1,9 +1,10 @@
 import { createRoot } from 'react-dom/client'
 import './styles/app.css'
 import { App } from './App'
+import { Boundary } from './ui/Boundary'
 import { boot, getState, go, switchSpace, type Route } from './store'
 import { registerSW } from './lib/push'
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(<Boundary><App /></Boundary>)
 void boot()
 import('./lib/native').then(n => n.initNative(() => { if (getState().route === 'hub') return false; go('hub'); return true }))
 if (!(window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()) registerSW()

@@ -60,7 +60,7 @@ export const markSeen = () => set({ lastSeen: new Date().toISOString() })
 const subs = new Set<() => void>()
 export const getState = () => state
 export function useStore(): State { return useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, () => state) }
-function set(p: Partial<State>, persist = true) { state = { ...state, ...p }; subs.forEach(f => f()); if (persist) save() }
+function set(p: Partial<State>, persist = true) { if (p.db) p = { ...p, db: { ...emptyDb(), ...p.db } }; state = { ...state, ...p }; subs.forEach(f => f()); if (persist) save() }
 ;(window as unknown as { __store: unknown }).__store = { get: getState, set }
 
 /* ---------- local persistence (works offline) ---------- */
