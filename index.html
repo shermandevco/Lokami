@@ -12,8 +12,12 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="./assets/index-Broyob1R.js"></script>
+  <script type="module" crossorigin src="./assets/index-znLGVHF7.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-C6GwLklG.css">
 </head>
-<body><div id="root"></div></body>
+<body><div id="root"></div>
+<script>
+/* Safety net: if the app has not drawn anything after 8 s, offer a reload that clears old caches. */
+setTimeout(function(){var r=document.getElementById('root');if(r&&!r.children.length){r.innerHTML='<div style="max-width:420px;margin:80px auto;padding:24px;font-family:system-ui;text-align:center"><div style="font-size:48px">🦊</div><p style="font-weight:700;font-size:18px">Lokami is taking too long to start</p><button id="fix" style="margin-top:12px;padding:14px 22px;border-radius:16px;border:2.5px solid #1d1a16;background:#c6f432;font-weight:800;font-size:16px;box-shadow:3px 3px 0 #1d1a16">Reload</button></div>';document.getElementById('fix').onclick=function(){var p=[];if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(x){return x.unregister()}))}));if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));Promise.all(p).finally(function(){location.reload()})}}},8000);
+</script></body>
 </html>
