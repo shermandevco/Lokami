@@ -82,6 +82,7 @@ export function Train() {
         <button className="icon" aria-label={t('next_day')} onClick={() => { setDay(addDays(day, 1)); setPick(null) }}>›</button>
         <span className="grow" />{prog.plan.workouts.map(w => <button key={w.id} className={'chip' + ((pick || pd?.slot) === w.id ? ' on' : '')} onClick={() => setPick(w.id)}>{w.id}</button>)}</div>
     </div>
+    {wkout && <Finish prog={prog} day={day} w={wkout.title} />}
     {wkout ? <div className="col">{wkout.ex.map((ex, i) => <ExerciseCard key={day + ex.key} prog={prog} day={day} wid={wkout.id} ex={ex} first={i === wkout.ex.findIndex(x => !s.db.workout_logs[logId(prog.id, day, x.key)]?.done)} />)}</div>
       : <div className="empty"><b>{pd ? SLOT[pd.slot]?.[0] || '🗓️' : '🏁'}</b>{pd ? t('slot_hint') : t('plan_out')}</div>}
     <Calendar prog={prog} doneDays={doneDays} sel={day} onPick={d => { setDay(d); setPick(null) }} />
@@ -137,3 +138,27 @@ function ImportSheet({ onClose }: { onClose: () => void }) {
     <div className="row"><button className="btn" disabled={!txt.trim()} onClick={go2}>{t('import_plan')}</button><button className="btn ghost" onClick={onClose}>{t('cancel')}</button></div></Sheet>
 }
 export type { WorkoutLog }
+
+/** Finished workout summary + export to Apple Health through a one-time iOS Shortcut ("Lokami Workout"). */
+function Finish({ prog, day, w }: { prog: Program; day: string; w: string }) {
+  const s = useStore(), logs = rows('workout_logs', home(s), s).filter(l => l.program_id === prog.id && l.day === day && l.done)
+  const [how, setHow] = useState(false)
+  if (!logs.length) return null
+  const times = logs.map(l => Date.parse(l.edited_at)).sort(), mins0 = Math.max(20, Math.round((times[times.length - 1] - times[0]) / 60000) + 10)
+  const mins = mins0
+  const tonnage = logs.reduce((a, l) => a + l.sets.reduce((b, x) => b + (x.w || 0) * (x.r || 0), 0), 0)
+  const kg = (Object.values(s.db.health_logs).filter(x => x.weight).sort((a, b) => b.day.localeCompare(a.day))[0]?.weight as number) || 70
+  const kcal = Math.round(5 * kg * mins / 60)                      // ~5 MET for resistance training
+  const start = new Date(times[0] - 10 * 60000)
+  const payload = JSON.stringify({ name: w, type: 'strength', start: start.toISOString(), minutes: mins, kcal, tonnage: Math.round(tonnage), exercises: logs.length })
+  const url = 'shortcuts://run-shortcut?name=' + encodeURIComponent('Lokami Workout') + '&input=text&text=' + encodeURIComponent(payload)
+  return <div className="card col" style={{ background: 'var(--mint)', color: 'var(--on)' }}>
+    <div className="row between"><b style={{ fontSize: 18 }}>🏁 {w}</b><span className="pill" style={{ background: '#fff' }}>{logs.length} ✓</span></div>
+    <div className="row wrap sm" style={{ fontWeight: 700, gap: 14 }}><span>⏱ ~{mins} {t('min')}</span><span>🏋️ {num(Math.round(tonnage))} {t('kg')}</span><span>🔥 ~{kcal} kcal</span></div>
+    <div className="row wrap"><a className="btn" style={{ background: '#fff' }} href={url}>❤️ {t('to_apple_health')}</a><button className="btn ghost sm" onClick={() => setHow(true)}>{t('how_setup')}</button>
+      <button className="btn ghost sm" onClick={() => { navigator.clipboard?.writeText(`${w} · ${fmtDay(day)}\n` + logs.map(l => `${l.ex}: ${l.sets.map(x => `${x.w}×${x.r}`).join(', ')}`).join('\n')); toast(t('copied')) }}>📋</button></div>
+    {how && <Sheet onClose={() => setHow(false)}><h2>❤️ {t('to_apple_health')}</h2><p className="sm mut">{t('ah_intro')}</p>
+      <ol className="col" style={{ paddingLeft: 20, margin: 0, gap: 8 }}>{(['ah_1', 'ah_2', 'ah_3', 'ah_4', 'ah_5'] as const).map(k => <li key={k} className="sm">{t(k)}</li>)}</ol>
+      <p className="sm mut">{t('ah_note')}</p><button className="btn" onClick={() => setHow(false)}>{t('done')}</button></Sheet>}
+  </div>
+}

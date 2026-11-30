@@ -389,6 +389,16 @@ export const en = {
   cal_get: 'Get link',
   cal_private: 'The link is personal — do not share it.',
   cal_err: 'Calendar is not enabled on the server yet.',
+  min: 'min',
+  to_apple_health: 'To Apple Health',
+  how_setup: 'How to set up',
+  ah_intro: 'A website cannot write to Apple Health directly, so create one Shortcut once. After that, one tap puts the workout into Health and every app that reads it.',
+  ah_1: 'Open Shortcuts → “+” → name it exactly: Lokami Workout.',
+  ah_2: 'Add the action “Get Dictionary from” and choose “Shortcut Input”.',
+  ah_3: 'Add three “Get Value for” actions with keys start, minutes, kcal.',
+  ah_4: 'Add “Log Workout”: type Traditional Strength Training, start = start, duration = minutes, active energy = kcal.',
+  ah_5: 'Allow Health access on first run. Done — tap “To Apple Health” after each workout.',
+  ah_note: 'Duration is from the first to the last logged exercise; calories are an estimate. Google Health / Fitbit will see it if their app reads from Apple Health.',
   classic: 'Other modules are still in the classic version', open_classic: 'Open classic Lokami',
 } as const
 export type Key = keyof typeof en
